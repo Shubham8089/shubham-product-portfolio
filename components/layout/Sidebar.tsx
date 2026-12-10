@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Home,
   Search,
@@ -12,6 +13,7 @@ import {
   Rocket,
   User,
   FileText,
+  BookOpen,
   Menu,
   X,
 } from "lucide-react";
@@ -26,6 +28,7 @@ const NAV_ITEMS = [
   { id: "integrate", label: "Integrate", icon: Link2 },
   { id: "startups", label: "Startups", icon: Rocket },
   { id: "about", label: "About", icon: User },
+  { id: "blogs", label: "Blogs", icon: BookOpen, href: "/blogs" },
 ];
 
 function useActiveSection() {
@@ -69,7 +72,7 @@ function NavLink({
   onNavigate?: () => void;
 }) {
   const Icon = item.icon;
-  const href = item.id === "top" ? "/" : `/#${item.id}`;
+  const href = item.href ?? (item.id === "top" ? "/" : `/#${item.id}`);
 
   function handleClick(e: React.MouseEvent) {
     if (item.id === "top" && window.location.pathname === "/") {
@@ -96,7 +99,9 @@ function NavLink({
 }
 
 export function Sidebar() {
-  const active = useActiveSection();
+  const scrollActive = useActiveSection();
+  const pathname = usePathname();
+  const active = pathname.startsWith("/blogs") ? "blogs" : scrollActive;
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -144,7 +149,13 @@ export function Sidebar() {
           {[...NAV_ITEMS, { id: "resume", label: "Resume", icon: FileText }].map((item) => {
             const Icon = item.icon;
             const href =
-              item.id === "top" ? "/" : item.id === "resume" ? "/resume" : `/#${item.id}`;
+              "href" in item && item.href
+                ? item.href
+                : item.id === "top"
+                  ? "/"
+                  : item.id === "resume"
+                    ? "/resume"
+                    : `/#${item.id}`;
             return (
               <Link
                 key={item.id}
