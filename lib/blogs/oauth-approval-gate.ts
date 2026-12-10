@@ -3,10 +3,11 @@ import type { Blog } from "./types";
 export const oauthApprovalGate: Blog = {
   slug: "oauth-approval-gate",
   number: "01",
+  post: 1,
   title: "Know the OAuth approval gate before you commit the sprint",
   summary:
     "\"Connect Slack\" reads like one line in a spec. It can hide a new OAuth app, a consent screen and a review you do not control. Here is how to see the gate before you promise a date, in three levels of depth.",
-  date: "2026-12-10",
+  date: "2026-12-15",
   readMinutes: 12,
   author: "Shubham Bhosale",
   role: "Product Manager, Integrations & Developer Experience",
@@ -76,7 +77,16 @@ export const oauthApprovalGate: Blog = {
       t: "p",
       text: "Run the line in your spec through these four questions. Most integrations stop at the first or second.",
     },
-    { t: "diagram", id: "gate" },
+    {
+      t: "flow",
+      caption: "Does your spec hit a gate? Read top to bottom.",
+      steps: [
+        { q: "Does the feature act on a customer's account in another app?", no: "No OAuth. An API key or a file import will do. No gate." },
+        { q: "Will customers outside your own team connect it?", no: "Internal app. Usually no public review. An admin may still approve the install." },
+        { q: "Does it ask for permissions on private data, like mail, files, contacts or messages?", no: "A lighter check. Often a listing form and a privacy policy." },
+      ],
+      end: { title: "Full review.", text: "Plan for questions, a demo video and possible rework. Your date is the build, plus the provider's wait, plus a buffer." },
+    },
     { t: "h3", text: "Three ways it goes wrong" },
     {
       t: "ul",
@@ -115,7 +125,26 @@ export const oauthApprovalGate: Blog = {
       t: "p",
       text: "You do not need to write this. You need to follow it when a developer says \"the redirect is failing\" and know whether that is a ten minute fix or a day lost. Here is the standard flow, called the authorization code flow, step by step.",
     },
-    { t: "diagram", id: "sequence" },
+    {
+      t: "sequence",
+      caption: "The authorization code flow. Review happens around steps 2 and 3.",
+      lanes: [
+        { label: "Browser", sub: "the user" },
+        { label: "Your server", sub: "your app" },
+        { label: "Provider", sub: "sign in and API" },
+      ],
+      band: [1, 2],
+      msgs: [
+        { from: 0, to: 1, text: "1  Click Connect" },
+        { from: 0, to: 2, text: "2  Sent to sign in: client ID, scopes, state" },
+        { from: 2, to: 0, text: "3  Sign in and approve the consent screen" },
+        { from: 2, to: 1, text: "4  Back to your redirect URI with a code" },
+        { from: 1, to: 2, text: "5  Code + client secret, asking for tokens" },
+        { from: 2, to: 1, text: "6  Access token + refresh token", dashed: true },
+        { from: 1, to: 2, text: "7  API call with the access token" },
+        { from: 1, to: 2, text: "8  Token expired: refresh token asks for a new one" },
+      ],
+    },
     {
       t: "p",
       text: "Two things to notice. The user never gives your app their password. They sign in at the provider and approve a list of permissions, and your app gets a token that can do only that. And the client secret in step 5 never leaves your server. If it leaks, you rotate it, and every connection that depends on it is at risk.",
@@ -192,7 +221,16 @@ export const oauthApprovalGate: Blog = {
       t: "p",
       text: "Providers group permissions into tiers, and the tier decides how hard the review is. The names differ, but the shape is the same everywhere: the more private data a permission can reach, the heavier the check. Google makes the clearest example.",
     },
-    { t: "diagram", id: "ladder" },
+    {
+      t: "tiers",
+      caption: "Scope tiers. The more private data a permission reaches, the heavier the review.",
+      rows: ["Reaches", "Review"],
+      items: [
+        { name: "Basic", a: "Who the user is. Sign in, name, email.", b: "Light. Usually a consent screen and a privacy policy." },
+        { name: "Sensitive", a: "Reads or writes private user data, like mail, calendar or files the app did not create.", b: "App verification. A reason per scope and a demo." },
+        { name: "Restricted", a: "Broad access, like every file in a user's drive.", b: "Verification plus a yearly security assessment (CASA, on Google)." },
+      ],
+    },
     {
       t: "p",
       text: "On Google, sensitive scopes need app verification. Restricted scopes need verification and a yearly security assessment called CASA. Google Drive shows how much a scope choice matters. A file level scope that touches only files your app creates or the user opens avoids the assessment that full Drive access brings. Same feature, a much lighter review.",

@@ -1,12 +1,12 @@
 import type { Block } from "@/lib/blogs";
 import { Inline } from "./Inline";
-import { GateDiagram, LadderDiagram, SequenceDiagram } from "./Diagrams";
-
-function Diagram({ id }: { id: "gate" | "sequence" | "ladder" }) {
-  if (id === "gate") return <GateDiagram />;
-  if (id === "sequence") return <SequenceDiagram />;
-  return <LadderDiagram />;
-}
+import {
+  CompareDiagram,
+  FlowDiagram,
+  PathDiagram,
+  SequenceDiagram,
+  TiersDiagram,
+} from "./Diagrams";
 
 export function BlogBody({ blocks }: { blocks: Block[] }) {
   return (
@@ -118,8 +118,16 @@ export function BlogBody({ blocks }: { blocks: Block[] }) {
                 </p>
               </div>
             );
-          case "diagram":
-            return <Diagram key={i} id={b.id} />;
+          case "flow":
+            return <FlowDiagram key={i} {...b} />;
+          case "sequence":
+            return <SequenceDiagram key={i} {...b} />;
+          case "tiers":
+            return <TiersDiagram key={i} {...b} />;
+          case "path":
+            return <PathDiagram key={i} {...b} />;
+          case "compare":
+            return <CompareDiagram key={i} {...b} />;
           case "table":
             return (
               <div key={i} className="mt-6 overflow-x-auto rounded-2xl border border-border">

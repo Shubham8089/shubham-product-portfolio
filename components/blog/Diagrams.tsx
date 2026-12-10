@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowRight } from "lucide-react";
+import type { Block } from "@/lib/blogs/types";
 
 function Figure({ caption, children }: { caption: string; children: React.ReactNode }) {
   return (
@@ -11,28 +12,15 @@ function Figure({ caption, children }: { caption: string; children: React.ReactN
   );
 }
 
-/* ---------- Level 1: decision flow ---------- */
+type Of<T extends Block["t"]> = Extract<Block, { t: T }>;
 
-const GATE_STEPS = [
-  {
-    q: "Does the feature act on a customer's account in another app?",
-    no: "No OAuth. An API key or a file import will do. No gate.",
-  },
-  {
-    q: "Will customers outside your own team connect it?",
-    no: "Internal app. Usually no public review. An admin may still approve the install.",
-  },
-  {
-    q: "Does it ask for permissions on private data, like mail, files, contacts or messages?",
-    no: "A lighter check. Often a listing form and a privacy policy.",
-  },
-];
+/* ---------- decision flow ---------- */
 
-export function GateDiagram() {
+export function FlowDiagram({ caption, steps, end }: Omit<Of<"flow">, "t">) {
   return (
-    <Figure caption="Does your spec hit a gate? Read top to bottom.">
+    <Figure caption={caption}>
       <ol>
-        {GATE_STEPS.map((s, i) => (
+        {steps.map((s, i) => (
           <li key={s.q}>
             <div className="grid items-stretch gap-2 sm:grid-cols-[1.15fr_auto_1fr] sm:gap-3">
               <div className="flex gap-3 rounded-xl border border-border-strong bg-bg p-4">
@@ -57,52 +45,38 @@ export function GateDiagram() {
         ))}
       </ol>
       <div className="rounded-xl border border-accent/40 bg-accent/10 p-4">
-        <p className="font-mono text-xs text-accent">04</p>
-        <p className="mt-1 text-sm font-semibold text-text">Full review.</p>
-        <p className="mt-1 text-sm leading-snug text-text-muted">
-          Plan for questions, a demo video and possible rework. Your date is the build, plus the
-          provider&apos;s wait, plus a buffer.
-        </p>
+        <p className="font-mono text-xs text-accent">0{steps.length + 1}</p>
+        <p className="mt-1 text-sm font-semibold text-text">{end.title}</p>
+        <p className="mt-1 text-sm leading-snug text-text-muted">{end.text}</p>
       </div>
     </Figure>
   );
 }
 
-/* ---------- Level 2: sequence diagram ---------- */
+/* ---------- sequence diagram ---------- */
 
-const LANES = [
-  { x: 120, label: "Browser", sub: "the user" },
-  { x: 390, label: "Your server", sub: "your app" },
-  { x: 660, label: "Provider", sub: "sign in and API" },
-];
-
-const MSGS: { from: number; to: number; text: string; dashed?: boolean }[] = [
-  { from: 0, to: 1, text: "1  Click Connect" },
-  { from: 0, to: 2, text: "2  Sent to sign in: client ID, scopes, state" },
-  { from: 2, to: 0, text: "3  Sign in and approve the consent screen" },
-  { from: 2, to: 1, text: "4  Back to your redirect URI with a code" },
-  { from: 1, to: 2, text: "5  Code + client secret, asking for tokens" },
-  { from: 2, to: 1, text: "6  Access token + refresh token", dashed: true },
-  { from: 1, to: 2, text: "7  API call with the access token" },
-  { from: 1, to: 2, text: "8  Token expired: refresh token asks for a new one" },
-];
-
-export function SequenceDiagram() {
+export function SequenceDiagram({ caption, lanes, msgs, band }: Omit<Of<"sequence">, "t">) {
+  const W = 780;
+  const pad = 120;
+  const xs = lanes.map((_, i) =>
+    lanes.length === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (lanes.length - 1),
+  );
   const top = 92;
   const step = 56;
-  const h = top + MSGS.length * step + 20;
+  const h = top + msgs.length * step + 20;
+  const uid = caption.replace(/[^a-z]/gi, "").slice(0, 8);
   return (
-    <Figure caption="The authorization code flow. Review happens around steps 2 and 3.">
+    <Figure caption={caption}>
       <div className="overflow-x-auto">
         <svg
-          viewBox={`0 0 780 ${h}`}
+          viewBox={`0 0 ${W} ${h}`}
           role="img"
-          aria-label="Sequence diagram of the OAuth authorization code flow between the browser, your server and the provider"
+          aria-label={caption}
           className="min-w-[620px] text-text"
         >
           <defs>
             <marker
-              id="arrow"
+              id={`arrow-${uid}`}
               viewBox="0 0 10 10"
               refX="9"
               refY="5"
@@ -114,23 +88,24 @@ export function SequenceDiagram() {
             </marker>
           </defs>
 
-          {/* review band around steps 2 and 3 */}
-          <rect
-            x="20"
-            y={top + step * 1 - 28}
-            width="740"
-            height={step * 2 - 4}
-            rx="12"
-            fill="var(--accent-soft)"
-            stroke="var(--accent)"
-            strokeDasharray="4 4"
-            strokeOpacity="0.6"
-          />
+          {band && (
+            <rect
+              x="20"
+              y={top + step * band[0] - 28}
+              width="740"
+              height={step * (band[1] - band[0] + 1) - 4}
+              rx="12"
+              fill="var(--accent-soft)"
+              stroke="var(--accent)"
+              strokeDasharray="4 4"
+              strokeOpacity="0.6"
+            />
+          )}
 
-          {LANES.map((l) => (
+          {lanes.map((l, i) => (
             <g key={l.label}>
               <rect
-                x={l.x - 80}
+                x={xs[i] - 80}
                 y="6"
                 width="160"
                 height="50"
@@ -139,7 +114,7 @@ export function SequenceDiagram() {
                 stroke="var(--border-strong)"
               />
               <text
-                x={l.x}
+                x={xs[i]}
                 y="28"
                 textAnchor="middle"
                 fontSize="17"
@@ -148,19 +123,13 @@ export function SequenceDiagram() {
               >
                 {l.label}
               </text>
-              <text
-                x={l.x}
-                y="46"
-                textAnchor="middle"
-                fontSize="13"
-                fill="var(--text-muted)"
-              >
+              <text x={xs[i]} y="46" textAnchor="middle" fontSize="13" fill="var(--text-muted)">
                 {l.sub}
               </text>
               <line
-                x1={l.x}
+                x1={xs[i]}
                 y1="56"
-                x2={l.x}
+                x2={xs[i]}
                 y2={h - 6}
                 stroke="var(--border-strong)"
                 strokeDasharray="5 5"
@@ -168,10 +137,30 @@ export function SequenceDiagram() {
             </g>
           ))}
 
-          {MSGS.map((m, i) => {
+          {msgs.map((m, i) => {
             const y = top + i * step;
-            const x1 = LANES[m.from].x;
-            const x2 = LANES[m.to].x;
+            const x1 = xs[m.from];
+            const x2 = xs[m.to];
+            if (m.from === m.to) {
+              const bw = 330;
+              return (
+                <g key={m.text}>
+                  <rect
+                    x={x1 - bw / 2}
+                    y={y - 18}
+                    width={bw}
+                    height="30"
+                    rx="8"
+                    fill="var(--surface)"
+                    stroke="var(--border-strong)"
+                    strokeDasharray={m.dashed ? "4 3" : undefined}
+                  />
+                  <text x={x1} y={y + 2} textAnchor="middle" fontSize="14" fill="currentColor">
+                    {m.text}
+                  </text>
+                </g>
+              );
+            }
             const dir = x2 > x1 ? 1 : -1;
             const mid = (x1 + x2) / 2;
             return (
@@ -184,7 +173,7 @@ export function SequenceDiagram() {
                   stroke="currentColor"
                   strokeWidth="1.5"
                   strokeDasharray={m.dashed ? "6 4" : undefined}
-                  markerEnd="url(#arrow)"
+                  markerEnd={`url(#arrow-${uid})`}
                 />
                 <text x={mid} y={y - 11} textAnchor="middle" fontSize="15" fill="currentColor">
                   {m.text}
@@ -198,52 +187,88 @@ export function SequenceDiagram() {
   );
 }
 
-/* ---------- Level 3: scope ladder ---------- */
+/* ---------- tier cards on a ladder ---------- */
 
-const TIERS = [
-  {
-    name: "Basic",
-    reach: "Who the user is. Sign in, name, email.",
-    review: "Light. Usually a consent screen and a privacy policy.",
-    pad: "sm:mt-16",
-  },
-  {
-    name: "Sensitive",
-    reach: "Reads or writes private user data, like mail, calendar or files the app did not create.",
-    review: "App verification. A reason per scope and a demo.",
-    pad: "sm:mt-8",
-  },
-  {
-    name: "Restricted",
-    reach: "Broad access, like every file in a user's drive.",
-    review: "Verification plus a yearly security assessment (CASA, on Google).",
-    pad: "",
-  },
-];
-
-export function LadderDiagram() {
+export function TiersDiagram({ caption, rows, items }: Omit<Of<"tiers">, "t">) {
+  const last = items.length - 1;
   return (
-    <Figure caption="Scope tiers. The more private data a permission reaches, the heavier the review.">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {TIERS.map((t, i) => (
+    <Figure caption={caption}>
+      <div
+        className="grid gap-3"
+        style={{ gridTemplateColumns: `repeat(auto-fit, minmax(190px, 1fr))` }}
+      >
+        {items.map((t, i) => (
           <div
             key={t.name}
-            className={`flex flex-col rounded-xl border p-4 ${t.pad} ${
-              i === 2 ? "border-accent/50 bg-accent/10" : "border-border-strong bg-bg"
+            style={{ marginTop: `${(last - i) * 2}rem` }}
+            className={`flex flex-col rounded-xl border p-4 max-sm:!mt-0 ${
+              i === last ? "border-accent/50 bg-accent/10" : "border-border-strong bg-bg"
             }`}
           >
             <p className="font-mono text-[10px] uppercase tracking-widest text-accent">
               Tier 0{i + 1}
             </p>
             <p className="mt-1 text-base font-semibold text-text">{t.name}</p>
-            <p className="mt-3 text-[11px] font-mono uppercase tracking-wider text-text-faint">
-              Reaches
+            <p className="mt-3 font-mono text-[11px] uppercase tracking-wider text-text-faint">
+              {rows[0]}
             </p>
-            <p className="text-sm leading-snug text-text-muted">{t.reach}</p>
-            <p className="mt-3 text-[11px] font-mono uppercase tracking-wider text-text-faint">
-              Review
+            <p className="text-sm leading-snug text-text-muted">{t.a}</p>
+            <p className="mt-3 font-mono text-[11px] uppercase tracking-wider text-text-faint">
+              {rows[1]}
             </p>
-            <p className="text-sm leading-snug text-text-muted">{t.review}</p>
+            <p className="text-sm leading-snug text-text-muted">{t.b}</p>
+          </div>
+        ))}
+      </div>
+    </Figure>
+  );
+}
+
+/* ---------- a path with stops ---------- */
+
+export function PathDiagram({ caption, stops }: Omit<Of<"path">, "t">) {
+  return (
+    <Figure caption={caption}>
+      <ol className="relative space-y-0">
+        {stops.map((s, i) => (
+          <li key={s.name} className="relative flex gap-4 pb-6 last:pb-0">
+            {i < stops.length - 1 && (
+              <span className="absolute left-[15px] top-8 h-[calc(100%-1.5rem)] w-px bg-border-strong" />
+            )}
+            <span className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/50 bg-accent/10 font-mono text-xs text-accent">
+              {i + 1}
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-text">{s.name}</p>
+              <p className="mt-1 text-sm leading-snug text-text-muted">{s.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Figure>
+  );
+}
+
+/* ---------- side by side ---------- */
+
+export function CompareDiagram({ caption, cols }: Omit<Of<"compare">, "t">) {
+  return (
+    <Figure caption={caption}>
+      <div
+        className="grid gap-3"
+        style={{ gridTemplateColumns: `repeat(auto-fit, minmax(220px, 1fr))` }}
+      >
+        {cols.map((c) => (
+          <div key={c.title} className="rounded-xl border border-border-strong bg-bg p-4">
+            <p className="text-base font-semibold text-text">{c.title}</p>
+            <ul className="mt-3 space-y-2">
+              {c.points.map((p) => (
+                <li key={p} className="flex gap-2 text-sm leading-snug text-text-muted">
+                  <span className="mt-[0.5em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                  {p}
+                </li>
+              ))}
+            </ul>
           </div>
         ))}
       </div>

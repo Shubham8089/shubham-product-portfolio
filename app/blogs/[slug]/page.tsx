@@ -33,6 +33,7 @@ export default async function BlogPage(props: PageProps<"/blogs/[slug]">) {
   const { slug } = await props.params;
   const blog = getBlogBySlug(slug);
   if (!blog) notFound();
+  const next = BLOGS[BLOGS.findIndex((b) => b.slug === blog.slug) + 1];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -95,10 +96,16 @@ export default async function BlogPage(props: PageProps<"/blogs/[slug]">) {
       <BlogBody blocks={blog.blocks} />
 
       <div className="mt-16 border-t border-border pt-8 text-sm text-text-muted">
-        <p>
-          Next in the series: <span className="text-text">Every feature has two users</span>{" "}
-          (coming soon).
-        </p>
+        {next ? (
+          <p>
+            Next in the series:{" "}
+            <Link href={`/blogs/${next.slug}`} className="text-accent underline underline-offset-4">
+              {next.title}
+            </Link>
+          </p>
+        ) : (
+          <p>That is the last post in the series so far.</p>
+        )}
       </div>
     </article>
   );
